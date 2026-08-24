@@ -16,6 +16,7 @@ import { DrinkSelector } from './components/DrinkSelector';
 import { PlanSummary } from './components/PlanSummary';
 import { SuccessModal } from './components/SuccessModal';
 import { validateStep } from './utils/validation';
+import { sendInvitationToLambda } from './services/invitationService';
 
 const INITIAL_PLAN: DateNightPlan = {
   movies: [],
@@ -40,6 +41,8 @@ export const App: React.FC = () => {
   const [plan, setPlan] = useState<DateNightPlan>(INITIAL_PLAN);
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [lambdaMessage, setLambdaMessage] = useState<string | null>(null);
 
   // Toggle movie selection (Step 1)
   const handleToggleMovie = (movie: SelectedMovie) => {
@@ -127,14 +130,35 @@ export const App: React.FC = () => {
     }
   };
 
-  // Confirm plan
-  const handleConfirmPlan = () => {
+  // Confirm plan and send to AWS Lambda
+  const handleConfirmPlan = async () => {
     const validation = validateStep(4, plan);
     if (!validation.isValid) {
       setStepError(validation.errorMessage || 'Faltan datos para confirmar.');
       return;
     }
-    setIsSuccessModalOpen(true);
+
+    try {
+      setIsSubmitting(true);
+      setStepError(null);
+
+      const result = await sendInvitationToLambda(plan);
+
+      if (result.ok) {
+        setLambdaMessage(result.message || '¡Notificación enviada a Discord!');
+      } else {
+        // Log error and notify user, but still allow opening modal to save ticket / share on WhatsApp
+        console.warn('Lambda notification error:', result.error);
+        setLambdaMessage(null);
+      }
+
+      setIsSuccessModalOpen(true);
+    } catch (err: unknown) {
+      console.error('Error during confirmation:', err);
+      setIsSuccessModalOpen(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Restart / reset plan
@@ -266,6 +290,7 @@ export const App: React.FC = () => {
             onChangeMessage={handleChangeMessage}
             onConfirm={handleConfirmPlan}
             onEdit={() => setCurrentStep(1)}
+            isSubmitting={isSubmitting}
           />
         )}
 
@@ -314,6 +339,7 @@ export const App: React.FC = () => {
         isOpen={isSuccessModalOpen}
         onClose={() => setIsSuccessModalOpen(false)}
         plan={plan}
+        lambdaMessage={lambdaMessage}
       />
     </div>
   );

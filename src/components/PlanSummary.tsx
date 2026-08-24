@@ -9,6 +9,7 @@ import {
   Ticket,
   Sparkles,
   Clock,
+  Loader2,
 } from 'lucide-react';
 import type { DateNightPlan } from '../types/plan';
 import { getImageUrl } from '../services/tmdb';
@@ -19,6 +20,7 @@ interface PlanSummaryProps {
   onChangeMessage: (message: string) => void;
   onConfirm: () => void;
   onEdit: () => void;
+  isSubmitting?: boolean;
 }
 
 export const PlanSummary: React.FC<PlanSummaryProps> = ({
@@ -26,6 +28,7 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({
   onChangeMessage,
   onConfirm,
   onEdit,
+  isSubmitting = false,
 }) => {
   const { movies, datePlan, food, drink, romanticMessage } = plan;
   const formattedDate = formatFullDate(datePlan.date);
@@ -227,7 +230,8 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({
         <button
           type="button"
           onClick={onEdit}
-          className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2"
+          disabled={isSubmitting}
+          className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Edit3 className="w-4 h-4" />
           <span>Editar plan</span>
@@ -236,11 +240,21 @@ export const PlanSummary: React.FC<PlanSummaryProps> = ({
         <button
           type="button"
           onClick={onConfirm}
-          className="w-full sm:flex-1 py-4 px-8 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-rose-600 hover:from-rose-500 hover:to-rose-400 text-white font-bold text-base transition-all duration-300 shadow-xl shadow-rose-600/40 hover:shadow-rose-500/60 transform hover:-translate-y-0.5 flex items-center justify-center gap-3"
+          disabled={isSubmitting}
+          className="w-full sm:flex-1 py-4 px-8 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-rose-600 hover:from-rose-500 hover:to-rose-400 text-white font-bold text-base transition-all duration-300 shadow-xl shadow-rose-600/40 hover:shadow-rose-500/60 transform hover:-translate-y-0.5 flex items-center justify-center gap-3 disabled:opacity-75 disabled:cursor-wait"
         >
-          <Heart className="w-5 h-5 fill-white animate-pulse" />
-          <span>Confirmar nuestra cita</span>
-          <Sparkles className="w-4 h-4 text-rose-200" />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin text-white" />
+              <span>Confirmando y notificando…</span>
+            </>
+          ) : (
+            <>
+              <Heart className="w-5 h-5 fill-white animate-pulse" />
+              <span>Confirmar nuestra cita</span>
+              <Sparkles className="w-4 h-4 text-rose-200" />
+            </>
+          )}
         </button>
       </div>
     </section>

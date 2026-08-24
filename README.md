@@ -2,22 +2,23 @@
 
 Una aplicación web **mobile-first** desarrollada con **React, Vite, TypeScript y Tailwind CSS** diseñada para invitar a tu pareja a una cita inolvidable de películas.
 
-La aplicación permite descubrir estrenos reales del **2026** (Comedia y Terror) consumiendo la API de **TMDb (The Movie Database)**, seleccionar una fecha y horario de septiembre de 2026 mediante un calendario visual, elegir el menú de comida y bebida con opciones personalizadas, y sellar la invitación con una entrada de cine interactiva, mensaje romántico editable y celebración con confeti.
+La aplicación permite descubrir estrenos reales del **2026** (Comedia y Terror) consumiendo la API de **TMDb (The Movie Database)**, seleccionar una fecha de septiembre de 2026 mediante un calendario visual, elegir el menú de comida y bebida con opciones personalizadas, y sellar la invitación con una entrada de cine interactiva, mensaje romántico editable, envío automático a **Discord vía AWS Lambda**, exportación en **imagen PNG de alta calidad** y compartir directo por **WhatsApp**.
 
 ---
 
 ## 🌟 Características
 
 - **Estrenos reales 2026:** Integración directa con la API v3 de TMDb (`/discover/movie` y `/movie/{id}`).
-- **Manejo inteligente de películas futuras:** Badges de "Próximamente" vs "Estrenada", sinopsis, duración por confirmar y fallback para años recientes.
-- **Selector de fecha interactivo:** Calendario para septiembre de 2026 con días no disponibles y selector de horario (20:00, 21:00, 22:00, 23:00).
+- **Maratón o película única:** Selección de una o múltiples películas para la función.
+- **Selector de fecha interactivo:** Calendario para septiembre de 2026 con días disponibles y bloqueados.
 - **Menú para la cita:**
   - Selección múltiple de comidas (Pizza, Pochoclos, Sushi, Empanadas, etc.) y campo para otra opción personalizada con notas.
   - Selección de bebida con inputs condicionales (Gaseosa, Cerveza, Vino, Agua, Jugo, Otra).
 - **Entrada de cine VIP:** Resumen visual estilo ticket de cine con borde troquelado y mensaje romántico editable.
-- **Celebración:** Modal con animación de confeti (`canvas-confetti`), corazón palpitante y botón para copiar la invitación al portapapeles.
-- **Diseño Mobile-First:** Experiencia fluida con estética dark cinema, glassmorphism y micro-animaciones.
-- **Accesibilidad:** Soporte para navegación con teclado, atributos ARIA y alertas de error en vivo.
+- **Notificación a Discord vía AWS Lambda:** Al confirmar la cita, los datos se envían a una función AWS Lambda que publica un Embed estilizado con pósters, menú y detalles en un canal de Discord.
+- **Exportación a Imagen (PNG):** Descarga directa de la entrada de cine como imagen de alta resolución (`html-to-image`) lista para guardar o enviar.
+- **Compartir por WhatsApp:** Generación de mensaje formateado con emojis o activación de la Web Share API nativa.
+- **Celebración:** Modal con animación de confeti (`canvas-confetti`), corazón palpitante y botón para copiar la invitación.
 
 ---
 
@@ -26,33 +27,43 @@ La aplicación permite descubrir estrenos reales del **2026** (Comedia y Terror)
 - **Node.js** v18 o superior.
 - **npm**, **pnpm** o **yarn**.
 - Una cuenta gratuita en [The Movie Database (TMDb)](https://www.themoviedb.org/).
+- *(Opcional)* AWS Lambda + API Gateway y un Webhook de Discord.
 
 ---
 
-## 🔑 Cómo obtener tu Token de TMDb
+## 🔑 Variables de Entorno
 
-Para poder consultar las películas reales de 2026:
+Creá tu archivo `.env` basándote en `.env.example`:
 
-1. Ingresá en [themoviedb.org](https://www.themoviedb.org/) e iniciá sesión (o creá una cuenta gratuita si no la tenés).
-2. Andá a la sección de **Configuración de tu cuenta**:
-   - Hacé click en tu avatar > **Ajustes (Settings)** > **API** (o ingresá directamente a [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)).
-3. Solicitá una clave de API si aún no la tenés (elegí la opción *Developer / Desarrollador*).
-4. Copiá el **Token de acceso de lectura de la API (v3 auth / Bearer token)** (es un token largo que comienza con `eyJ...`).
+```bash
+cp .env.example .env
+```
+
+Configurá las variables:
+
+```env
+# Token de acceso de lectura v3 de TMDb (https://www.themoviedb.org/settings/api)
+VITE_TMDB_ACCESS_TOKEN=tu_token_de_tmdb
+
+# Endpoint POST de tu AWS Lambda en API Gateway (Opcional)
+VITE_LAMBDA_API_URL=https://tu-api-id.execute-api.us-east-1.amazonaws.com/prod/invitation
+```
 
 ---
 
-## ⚙️ Configuración del archivo `.env`
+## ⚡ Función AWS Lambda (Discord Webhook)
 
-1. En la raíz del proyecto, creá tu archivo `.env` basándote en `.env.example`:
-   ```bash
-   cp .env.example .env
-   ```
-2. Abrí el archivo `.env` y pegá tu token de TMDb:
-   ```env
-   VITE_TMDB_ACCESS_TOKEN=tu_token_largo_de_tmdb_aqui
-   ```
+El código fuente de la función Lambda se encuentra en [`lambda/index.mjs`](file:///home/gabriel/sides-projects/movies-date/lambda/index.mjs).
 
-> **Nota:** El archivo `.env` ya se encuentra incluido en el `.gitignore` para evitar que tus credenciales se suban a repositorios públicos.
+### Despliegue en AWS:
+1. Creá una función Lambda en AWS con runtime **Node.js 18.x** o **20.x**.
+2. Copiá el contenido de `lambda/index.mjs` en el editor de código de la Lambda.
+3. En la pestaña **Configuration > Environment variables**, agregá:
+   - `DISCORD_WEBHOOK_URL`: La URL del webhook creado en tu servidor de Discord.
+   - `ALLOWED_ORIGIN`: El dominio de tu frontend (ej: `https://tu-app.netlify.app` o `*`).
+4. Creá un trigger de **API Gateway (HTTP API o REST API)**:
+   - Método: `POST` (con soporte CORS habilitado).
+5. Copiá la URL del endpoint generado y pegala en `VITE_LAMBDA_API_URL` en tu archivo `.env`.
 
 ---
 
@@ -68,24 +79,15 @@ Para poder consultar las películas reales de 2026:
    npm run dev
    ```
 
-3. Abrí en tu navegador la URL local indicada en la terminal (usualmente `http://localhost:5173`).
-
-4. **Compilar para producción:**
+3. **Compilar para producción:**
    ```bash
    npm run build
    ```
 
----
-
-## ⚠️ Advertencia de Seguridad
-
-> [!WARNING]
-> Las variables de entorno que inician con `VITE_*` quedan **expuestas en el código frontend del cliente**.
-> 
-> En este proyecto cliente puro (SPA), el token de lectura de TMDb es accesible desde las herramientas de desarrollo del navegador. 
-> 
-> **Recomendación para despliegues públicos / producción:**
-> Si planeás publicar la web en internet accesible a cualquier usuario, se recomienda implementar una pequeña **función serverless (Vercel / Netlify Functions, Cloudflare Workers)** o un **backend proxy** que guarde el token en el servidor y reenvíe las peticiones a TMDb, protegiendo así tus claves de acceso.
+4. **Ejecutar linter:**
+   ```bash
+   npm run lint
+   ```
 
 ---
 
@@ -93,39 +95,30 @@ Para poder consultar las películas reales de 2026:
 
 ```text
 movies-date/
+├── lambda/
+│   ├── index.mjs             # Handler Node.js para AWS Lambda -> Discord Webhook
+│   └── example.js            # Archivo de ejemplo para referencia
 ├── src/
 │   ├── components/
 │   │   ├── ProgressSteps.tsx     # Wizard de 4 pasos interactivo
 │   │   ├── MovieCard.tsx         # Tarjeta de película con póster y detalles
 │   │   ├── MovieSelector.tsx     # Paso 1: Filtros de comedia/terror y listado
-│   │   ├── MovieSkeleton.tsx     # Skeletons de carga con efecto shimmer
-│   │   ├── DateSelector.tsx      # Paso 2: Calendario Septiembre 2026 y horarios
-│   │   ├── FoodSelector.tsx      # Paso 3: Selector múltiple de comida
-│   │   ├── DrinkSelector.tsx     # Paso 3: Selector con inputs condicionales
-│   │   ├── PlanSummary.tsx       # Paso 4: Ticket de cine y mensaje editable
-│   │   ├── SuccessModal.tsx      # Modal de confirmación y confeti
-│   │   ├── ErrorState.tsx        # Estado de error amigable y reintento
-│   │   └── EmptyMovieState.tsx   # Estado vacío con fallback de años recientes
-│   ├── data/
-│   │   └── unavailableDates.ts   # Días deshabilitados de septiembre 2026
+│   │   ├── DateSelector.tsx      # Paso 2: Calendario Septiembre 2026
+│   │   ├── FoodSelector.tsx      # Paso 3: Selector de comidas con notas
+│   │   ├── DrinkSelector.tsx     # Paso 3: Selector de bebidas con inputs dinámicos
+│   │   ├── PlanSummary.tsx       # Paso 4: Ticket VIP de cine editable
+│   │   └── SuccessModal.tsx      # Modal de confirmación, descarga PNG y WhatsApp
 │   ├── services/
-│   │   └── tmdb.ts               # Cliente API de TMDb v3 con Bearer token
-│   ├── types/
-│   │   ├── tmdb.ts               # Interfaces TypeScript para TMDb
-│   │   └── plan.ts               # Modelos de datos para el plan de la cita
+│   │   ├── tmdb.ts               # Consumo de la API de TMDb v3
+│   │   └── invitationService.ts  # Envío de plan a AWS Lambda
 │   ├── utils/
-│   │   ├── date.ts               # Formateador de fechas y generador de grilla
+│   │   ├── share.ts              # Exportación PNG (html-to-image) y WhatsApp share
+│   │   ├── date.ts               # Formateo y utilidades de fechas
 │   │   └── validation.ts         # Validaciones paso a paso
-│   ├── App.tsx                   # Estado principal y orquestador de pasos
-│   ├── main.tsx                  # Punto de entrada React
-│   └── index.css                 # Configuración Tailwind y estilos cinema
-├── .env.example                  # Plantilla de variables de entorno
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-└── README.md
+│   ├── types/
+│   │   ├── tmdb.ts               # Tipos de TMDb
+│   │   └── plan.ts               # Tipos del plan e interfaces de Lambda
+│   ├── App.tsx                   # Componente principal y orquestador del wizard
+│   └── main.tsx                  # Punto de entrada
+└── package.json
 ```
-
----
-
-¡Que disfruten una hermosa noche de películas juntos! 🍿🥂❤️

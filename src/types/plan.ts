@@ -37,3 +37,30 @@ export type DateNightPlan = {
 };
 
 export type StepNumber = 1 | 2 | 3 | 4;
+
+export interface LambdaInvitationPayload {
+  movies: {
+    id: number;
+    title: string;
+    genre: string;
+    runtime: number | null;
+    posterUrl?: string | null;
+  }[];
+  date: string;
+  formattedDate: string;
+  food: string[];
+  foodNotes: string;
+  drink: {
+    type: string;
+    detail: string;
+  };
+  romanticMessage: string;
+  posterUrl?: string | null;
+  timestamp: string;
+}
+
+export interface InvitationApiResponse {
+  ok: boolean;
+  message?: string;
+  error?: string;
+}
